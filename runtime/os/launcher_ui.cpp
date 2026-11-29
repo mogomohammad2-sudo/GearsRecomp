@@ -637,6 +637,13 @@ namespace
 
     void BuildNotices()
     {
+#if defined(XPORT_A50_EXPERIMENTAL)
+        // Experimental A50 build: allow launch despite preflight capability warnings.
+        // The driver still reports its real Vulkan version and features.
+        constexpr bool allowUnsupportedGpu = true;
+#else
+        constexpr bool allowUnsupportedGpu = false;
+#endif
         g.notices.clear();
         if (g.game == 0)
             g.notices.push_back({2, std::string(Tr("No se encuentra el juego: toca para importar la ISO")), Page::Games, true});
@@ -646,11 +653,11 @@ namespace
         if (!g.gpu || !g.gpu->found)
         {
             g.notices.push_back({2, std::string(Tr("No se encontró una GPU con Vulkan")) +
-                (g.gpu && !g.gpu->missing.empty() ? " (" + g.gpu->missing + ")" : std::string()), Page::Gpu, !g.adreno});
+                (g.gpu && !g.gpu->missing.empty() ? " (" + g.gpu->missing + ")" : std::string()), Page::Gpu, !g.adreno && !allowUnsupportedGpu});
         }
         else if (!g.gpu->missing.empty())
         {
-            if (!g.adreno)
+            if (!g.adreno && !allowUnsupportedGpu)
                 g.notices.push_back({2, Trf("Tu GPU no es compatible con el renderer: {}", g.gpu->missing), Page::Gpu, true});
             else if (!g.turnipPresent)
                 g.notices.push_back({2, std::string(Tr("El driver del sistema no es compatible y falta Turnip en la APK")), Page::Gpu, true});
