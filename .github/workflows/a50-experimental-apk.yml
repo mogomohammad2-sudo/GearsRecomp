@@ -44,10 +44,15 @@ jobs:
           packages: platform-tools
 
       - name: Install Android toolchains
-        shell: bash
+        shell: pwsh
         run: |
-          sdkmanager --install "platforms;android-34" "build-tools;36.0.0" "ndk;27.2.12479018" "cmake;3.31.6"
-          yes | sdkmanager --licenses
+          $sdkmanager = Join-Path $env:ANDROID_HOME 'cmdline-tools\16.0\bin\sdkmanager.bat'
+          if (-not (Test-Path $sdkmanager)) {
+            Write-Error "sdkmanager not found at $sdkmanager"
+            exit 1
+          }
+          & $sdkmanager --install "platforms;android-34" "build-tools;36.0.0" "ndk;27.2.12479018" "cmake;3.31.6"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Build experimental Gears of War APK
         shell: bash
