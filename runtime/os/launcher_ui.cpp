@@ -659,7 +659,7 @@ namespace
         {
             if (!g.adreno && !allowUnsupportedGpu)
                 g.notices.push_back({2, Trf("Tu GPU no es compatible con el renderer: {}", g.gpu->missing), Page::Gpu, true});
-            else if (!g.turnipPresent)
+            else if (g.adreno && !g.turnipPresent)
                 g.notices.push_back({2, std::string(Tr("El driver del sistema no es compatible y falta Turnip en la APK")), Page::Gpu, true});
             else if (ActiveDriver() == "turnip")
                 g.notices.push_back({0, std::string(Tr("Se usará Turnip: el driver del sistema no es compatible")), Page::Gpu, false});
