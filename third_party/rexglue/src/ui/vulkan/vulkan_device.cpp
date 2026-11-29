@@ -157,10 +157,14 @@ std::unique_ptr<VulkanDevice> VulkanDevice::CreateIfSupported(
   if (with_native_shader_support &&
       properties.apiVersion < VK_MAKE_API_VERSION(0, 1, 2, 0)) {
     REXLOG_WARN(
-        "Vulkan device '{}' exposes API {}.{}, but the native renderer's shaders require Vulkan 1.2",
+        "Vulkan device '{}' exposes API {}.{}, below the native renderer's Vulkan 1.2 target",
         properties.deviceName, VK_VERSION_MAJOR(properties.apiVersion),
         VK_VERSION_MINOR(properties.apiVersion));
+#if !defined(XPORT_A50_EXPERIMENTAL)
     return nullptr;
+#else
+    REXLOG_WARN("A50 EXPERIMENTAL: continuing with the real reported Vulkan version; later failure is possible");
+#endif
   }
   if (with_native_shader_support && !supported_features.shaderInt64) {
     // Qualcomm's own Adreno drivers. util::CreateShaderModule lowers the 64-bit
