@@ -1,0 +1,72 @@
+name: Experimental Galaxy A50 APK
+
+on:
+  push:
+    branches:
+      - a50-vulkan-bypass
+    paths:
+      - '.github/workflows/a50-experimental-apk.yml'
+      - 'runtime/**'
+      - 'third_party/rexglue/**'
+      - 'games/gears_of_war/**'
+      - 'tools/**'
+      - 'android/**'
+      - 'CMakeLists.txt'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: a50-vulkan-bypass
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android toolchains
+        shell: bash
+        run: |
+          sdkmanager --install "platforms;android-34" "build-tools;36.0.0" "ndk;27.2.12479018" "cmake;3.31.6"
+          yes | sdkmanager --licenses
+
+      - name: Build experimental Gears of War APK
+        shell: bash
+        env:
+          XPORT_GAME: gears_of_war
+          CXXFLAGS: -DXPORT_A50_EXPERIMENTAL=1
+        run: |
+          export ANDROID_HOME="$(cygpath -u "$ANDROID_HOME")"
+          export JAVA_HOME="$(cygpath -u "$JAVA_HOME")"
+          export USERPROFILE="$(cygpath -u "$USERPROFILE")"
+          mkdir -p "$USERPROFILE/.android"
+          if [ ! -f "$USERPROFILE/.android/debug.keystore" ]; then
+            "$JAVA_HOME/bin/keytool" -genkeypair -v -keystore "$USERPROFILE/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -validity 10000
+          fi
+          bash tools/build-android.sh xportapp
+          bash tools/build-apk.sh
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: gearsrecomp-a50-experimental-arm64
+          path: build/apk-gears_of_war/xport-gears_of_war.apk
+          if-no-files-found: error
+          retention-days: 14
